@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>AI Review Detective 🕵️</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    body { 
+      font-family: 'Poppins', sans-serif;
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      background: linear-gradient(rgba(0, 0, 0, 0.7), rgba(0, 0, 0, 0.7)),
+                  url('https://images.unsplash.com/photo-1556155092-490a1b6c29a6?auto=format&fit=crop&w=1920&q=80');
+      background-size: cover;
+      background-position: center;
+      background-attachment: fixed;
+      color: #fff;
+    }
+    .container {
+      max-width: 800px;
+      margin: 0 auto;
+      padding: 40px 20px;
+    }
+    .card {
+      background: rgba(255, 255, 255, 0.1);
+      backdrop-filter: blur(10px);
+      border-radius: 20px;
+      padding: 30px;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    h1 {
+      font-size: 2.5rem;
+      margin-bottom: 10px;
+      text-align: center;
+      color: #fff;
+      text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+    }
+    .tagline {
+      text-align: center;
+      font-size: 1.2rem;
+      margin-bottom: 30px;
+      color: #e0e0e0;
+    }
+    textarea { 
+      font-family: 'Poppins', sans-serif;
+      font-size: 1rem;
+      margin-top: 15px;
+      width: 100%;
+      padding: 15px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.05);
+      color: #fff;
+      resize: vertical;
+      min-height: 120px;
+      box-sizing: border-box;
+    }
+    textarea::placeholder {
+      color: rgba(255, 255, 255, 0.6);
+    }
+    textarea:focus {
+      outline: none;
+      border-color: rgba(255, 255, 255, 0.5);
+      box-shadow: 0 0 15px rgba(255, 255, 255, 0.1);
+    }
+    button { 
+      font-family: 'Poppins', sans-serif;
+      font-size: 1.1rem;
+      font-weight: 500;
+      margin-top: 20px;
+      width: 100%;
+      padding: 15px;
+      background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%);
+      color: white;
+      border: none;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+    button:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 5px 15px rgba(79, 70, 229, 0.4);
+    }
+    button:active {
+      transform: translateY(0);
+    }
+    #result { 
+      margin-top: 25px;
+      font-weight: 500;
+      font-size: 1.2rem;
+      padding: 20px;
+      border-radius: 12px;
+      text-align: center;
+      background: rgba(255, 255, 255, 0.1);
+      backdrop-filter: blur(5px);
+      transition: all 0.3s ease;
+    }
+    .tips {
+      margin-top: 30px;
+      padding: 20px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.05);
+      font-size: 0.9rem;
+    }
+    .tips h3 {
+      margin-top: 0;
+      color: #a5b4fc;
+    }
+    .loader {
+      display: none;
+      border: 3px solid rgba(255, 255, 255, 0.3);
+      border-radius: 50%;
+      border-top: 3px solid #fff;
+      width: 24px;
+      height: 24px;
+      animation: spin 1s linear infinite;
+      margin: 20px auto;
+    }
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="card">
+      <h1>🕵️ AI Review Detective</h1>
+      <p class="tagline">Uncover the truth behind product reviews with advanced AI analysis</p>
+      
+      <textarea id="reviewInput" rows="6" placeholder="Paste a product review here to analyze its authenticity..."></textarea>
+      
+      <button onclick="checkReview()">Analyze Review</button>
+      <div class="loader" id="loader"></div>
+      <div id="result"></div>
+      
+      <div class="tips">
+        <h3>💡 What Makes a Genuine Review?</h3>
+        <ul>
+          <li>Specific details about usage duration and experience</li>
+          <li>Balanced feedback with both pros and cons</li>
+          <li>Real measurements and technical details</li>
+          <li>Natural language without excessive punctuation</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    async function checkReview() {
+      try {
+        const review = document.getElementById("reviewInput").value;
+        const resultElement = document.getElementById("result");
+        const loaderElement = document.getElementById("loader");
+        
+        if (!review.trim()) {
+          resultElement.innerHTML = "⚠️ Please enter a review to analyze";
+          resultElement.style.background = "rgba(255, 193, 7, 0.2)";
+          return;
+        }
+        
+        // Show loader and hide previous result
+        loaderElement.style.display = "block";
+        resultElement.style.display = "none";
+        
+        const response = await fetch("/predict", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ text: review })
+        });
+        
+        if (!response.ok) {
+          throw new Error(`HTTP error! status: ${response.status}`);
+        }
+        
+        const data = await response.json();
+        
+        // Hide loader and show result
+        loaderElement.style.display = "none";
+        resultElement.style.display = "block";
+        
+        // Set result with animation
+        resultElement.style.opacity = "0";
+        resultElement.innerHTML = `${data.prediction}`;
+        
+        // Style based on the prediction
+        if (data.prediction.toLowerCase().includes("fake")) {
+          resultElement.style.background = "rgba(220, 38, 38, 0.2)";  // Red for fake
+          resultElement.style.borderLeft = "4px solid #dc2626";
+        } else if (data.prediction.toLowerCase().includes("genuine")) {
+          resultElement.style.background = "rgba(34, 197, 94, 0.2)";  // Green for genuine
+          resultElement.style.borderLeft = "4px solid #22c55e";
+        } else {
+          resultElement.style.background = "rgba(255, 255, 255, 0.1)";  // Default
+          resultElement.style.borderLeft = "none";
+        }
+        
+        // Fade in the result
+        setTimeout(() => {
+          resultElement.style.opacity = "1";
+        }, 50);
+        
+      } catch (error) {
+        console.error('Error:', error);
+        const resultElement = document.getElementById("result");
+        const loaderElement = document.getElementById("loader");
+        loaderElement.style.display = "none";
+        resultElement.style.display = "block";
+        resultElement.innerHTML = "❌ Error analyzing review. Please try again.";
+        resultElement.style.background = "rgba(239, 68, 68, 0.2)";
+      }
+    }
+  </script>
+</body>
+</html>
